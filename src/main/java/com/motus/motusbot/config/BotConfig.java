@@ -14,10 +14,10 @@ public class BotConfig {
     @Value("${bot.token}")
     String motusBotToken;
 
-    @Value("MotusStationBot")
+    @Value("${bot.station.name}")
     String motusStationBotName;
 
-    @Value("8394930178:AAFiAS_CoXIsBH0WH3BPScOXfbalSJzsPCk")
+    @Value("${bot.station.token}")
     String motusStationToken;
 
     public String getMotusBotName() {
