@@ -19,6 +19,6 @@ services:
       - postgres-db
     env_file:
       - .env
-
+      
 volumes:
   pgdata:

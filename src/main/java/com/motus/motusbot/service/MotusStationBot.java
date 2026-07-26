@@ -97,10 +97,14 @@ public class MotusStationBot extends TelegramLongPollingBot {
         listofCommands.add(new BotCommand("/start", "Начать работу"));
         listofCommands.add(new BotCommand("/myprofile", "Просмотр профиля"));
         listofCommands.add(new BotCommand("/editprofile", "Редактировать профиль"));
+        this.setCommands(listofCommands);
+    }
+
+    public void setCommands(List<BotCommand> commands) {
         try {
-            this.execute(new SetMyCommands(listofCommands, new BotCommandScopeDefault(), null));
+            this.execute(new SetMyCommands(commands, new BotCommandScopeDefault(), null));
         } catch (TelegramApiException e) {
-            log.error(e.getMessage());
+            log.error("Ошибка при установке команд бота: {}", e.getMessage());
         }
     }
 
