@@ -66,8 +66,7 @@ public class MotusBot extends TelegramLongPollingBot {
         WAITING_FOR_NAME,
         WAITING_FOR_PHONE,
         WAITING_FOR_CAR_MAKE,
-        WAITING_FOR_CAR_MODEL,
-        WAITING_FOR_CAR_YEAR,
+        WAITING_FOR_CAR_MODEL_YEAR,
         EDIT_PHONE,
         WAITING_FOR_WORK_DESCRIPTION,
         WAITING_FOR_VIN
@@ -553,7 +552,7 @@ public class MotusBot extends TelegramLongPollingBot {
                     userStates.put(telegramId, RegistrationState.WAITING_FOR_CAR_MAKE);
                     Car pendingCar = pendingCars.get(telegramId);
                     String currentMake = pendingCar != null && pendingCar.getMake() != null ? pendingCar.getMake() : "не указана";
-                    sendMessage(chatId, "Введите марку автомобиля (текущая: " + currentMake + "):");
+                    sendMessage(chatId, "Введите марку автомобиля (например Toyota)\n(текущая: " + currentMake + "):");
                 }
                 break;
 
@@ -561,50 +560,49 @@ public class MotusBot extends TelegramLongPollingBot {
                 Car car = pendingCars.get(telegramId);
                 if (car != null) {
                     car.setMake(text.trim());
-                    userStates.put(telegramId, RegistrationState.WAITING_FOR_CAR_MODEL);
+                    userStates.put(telegramId, RegistrationState.WAITING_FOR_CAR_MODEL_YEAR);
                     String currentModel = car.getModel() != null ? car.getModel() : "не указана";
-                    sendMessage(chatId, "Введите модель автомобиля (текущая: " + currentModel + "):");
-                }
-                break;
-
-            case WAITING_FOR_CAR_MODEL:
-                car = pendingCars.get(telegramId);
-                if (car != null) {
-                    car.setModel(text.trim());
-                    userStates.put(telegramId, RegistrationState.WAITING_FOR_CAR_YEAR);
                     String currentYear = car.getYear() > 0 ? String.valueOf(car.getYear()) : "не указан";
-                    sendMessage(chatId, "Введите год выпуска автомобиля (текущий: " + currentYear + "):");
+                    sendMessage(chatId, "Введите модель и год через пробел (например: Camry 2020)\n(текущие: " + currentModel + ", " + currentYear + ")");
                 }
                 break;
 
-            case WAITING_FOR_CAR_YEAR:
+            case WAITING_FOR_CAR_MODEL_YEAR:
                 car = pendingCars.get(telegramId);
                 client = pendingClients.get(telegramId);
                 if (car != null && client != null) {
+                    String[] parts = text.trim().split("\\s+");
+                    if (parts.length < 2) {
+                        sendMessage(chatId, "Введите модель и год через пробел. Например: Camry 2020");
+                        return;
+                    }
                     try {
-                        int year = Integer.parseInt(text.trim());
+                        int year = Integer.parseInt(parts[parts.length - 1]);
                         if (year < 1900 || year > 2100) {
-                            sendMessage(chatId, "Пожалуйста, введите корректный год выпуска:");
+                            sendMessage(chatId, "Пожалуйста, введите корректный год выпуска (последним числом). Например: Camry 2020");
                             return;
                         }
+                        String model = String.join(" ", java.util.Arrays.copyOf(parts, parts.length - 1));
+
+                        car.setModel(model);
                         car.setYear(year);
                         car.setClient(client);
-                        
+
                         // Сохраняем клиента и автомобиль
                         boolean isProfileEdit = client.getId() != null;
                         Client savedClient = clientRepository.save(client);
                         car.setClient(savedClient);
                         carRepository.save(car);
-                        
+
                         sendMessage(chatId, isProfileEdit ? "Профиль успешно обновлён!" : "Спасибо! Регистрация завершена успешно!");
                         userStates.remove(telegramId);
                         pendingClients.remove(telegramId);
                         pendingCars.remove(telegramId);
-                        
+
                         // Показываем меню
                         menuMessage(chatId);
                     } catch (NumberFormatException e) {
-                        sendMessage(chatId, "Пожалуйста, введите год выпуска числом (например: 2020):");
+                        sendMessage(chatId, "Год выпуска должен быть числом. Например: Discovery Sport 2019");
                     } catch (Exception e) {
                         log.error("Ошибка при сохранении клиента и автомобиля: {}", e.getMessage(), e);
                         sendMessage(chatId, "Произошла ошибка при регистрации. Пожалуйста, попробуйте позже.");
