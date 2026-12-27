@@ -590,6 +590,22 @@ public class MotusStationBot extends TelegramLongPollingBot {
         executeMessage(message);
     }
 
+    /**
+     * Рассылает всем станциям анонимное уведомление о новой заявке (без имени и телефона клиента).
+     */
+    public void sendOrderPreviewToAllStations(UUID serviceId, String orderPreviewText) {
+        if (orderPreviewText == null) orderPreviewText = "";
+        List<Station> stations = stationRepository.findByServiceId(serviceId);
+        String text = "Новая заявка\n\n" + orderPreviewText;
+        for (Station station : stations) {
+            if (station.getTelegramId() == null) continue;
+            SendMessage message = new SendMessage();
+            message.setChatId(String.valueOf(station.getTelegramId()));
+            message.setText(text);
+            executeMessage(message);
+        }
+    }
+
     private void handleAcceptOrder(long chatId, Long telegramId, String callbackData) {
         String orderIdStr = callbackData.substring(CALLBACK_ACCEPT_ORDER_PREFIX.length());
         UUID orderId;

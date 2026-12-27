@@ -668,6 +668,8 @@ public class MotusBot extends TelegramLongPollingBot {
                     serviceOrderRepository.save(order);
                     sendMessage(chatId, "Заявка создана. Статус: Доступен.");
                     if (serviceId != null) {
+                        String previewText = buildAnonymousOrderPreviewText(order);
+                        motusStationBot.sendOrderPreviewToAllStations(serviceId, previewText);
                         sendAvailableStationsMessage(chatId, serviceId, order.getId(), telegramId);
                     }
                 } catch (Exception e) {
@@ -727,6 +729,23 @@ public class MotusBot extends TelegramLongPollingBot {
         return "🔧 Услуга: " + serviceName + "\n" +
                 "👤 Клиент: " + clientName + "\n" +
                 "📞 Телефон: " + clientPhone + "\n" +
+                "🚗 Автомобиль: " + carInfo + "\n" +
+                "🚗 VIN: " + vin + "\n" +
+                "📝 Описание работ: " + workDesc;
+    }
+
+    private String buildAnonymousOrderPreviewText(ServiceOrder order) {
+        if (order == null) return "";
+        String serviceName = order.getService() != null ? order.getService().getName() : "—";
+        String carInfo = "—";
+        String vin = "";
+        if (order.getCar() != null) {
+            Car c = order.getCar();
+            carInfo = String.format("%s %s, %d г.", c.getMake(), c.getModel(), c.getYear());
+            vin = c.getVin() != null ? c.getVin() : "не указан";
+        }
+        String workDesc = order.getWorkDescription() != null ? order.getWorkDescription() : "—";
+        return "🔧 Услуга: " + serviceName + "\n" +
                 "🚗 Автомобиль: " + carInfo + "\n" +
                 "🚗 VIN: " + vin + "\n" +
                 "📝 Описание работ: " + workDesc;
